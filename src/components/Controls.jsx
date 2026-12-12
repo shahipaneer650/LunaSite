@@ -6,6 +6,7 @@ import {
   Sun,
   Maximize,
   Minimize,
+  RotateCw,
 } from 'lucide-react';
 import * as Cesium from 'cesium';
 
@@ -19,24 +20,38 @@ export default function Controls({
   viewerRef,
   lightingMode,
   setLightingMode,
+  autoRotate,
+  onToggleAutoRotate,
   onResetView,
 }) {
   const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const flyToLocation = (lon, lat, alt, pitchDeg = -90) => {
+    const viewer = viewerRef?.current;
+    if (!viewer || viewer.isDestroyed()) return;
+    viewer.camera.flyTo({
+      destination: Cesium.Cartesian3.fromDegrees(lon, lat, alt, Cesium.Ellipsoid.MOON),
+      orientation: {
+        heading: 0.0,
+        pitch: Cesium.Math.toRadians(pitchDeg),
+        roll: 0.0,
+      },
+      duration: 1.4,
+    });
+  };
 
   const handleZoomIn = () => {
     const viewer = viewerRef?.current;
     if (!viewer || viewer.isDestroyed()) return;
     const carto = Cesium.Ellipsoid.MOON.cartesianToCartographic(viewer.camera.position);
-    const newAlt = Math.max(carto.height * 0.55, 2000.0);
-
     viewer.camera.flyTo({
       destination: Cesium.Cartesian3.fromRadians(
         carto.longitude,
         carto.latitude,
-        newAlt,
+        Math.max(carto.height * 0.55, 2000.0),
         Cesium.Ellipsoid.MOON
       ),
-      duration: 0.6,
+      duration: 0.55,
     });
   };
 
@@ -44,32 +59,20 @@ export default function Controls({
     const viewer = viewerRef?.current;
     if (!viewer || viewer.isDestroyed()) return;
     const carto = Cesium.Ellipsoid.MOON.cartesianToCartographic(viewer.camera.position);
-    const newAlt = Math.min(carto.height * 1.8, 12000000.0);
-
     viewer.camera.flyTo({
       destination: Cesium.Cartesian3.fromRadians(
         carto.longitude,
         carto.latitude,
-        newAlt,
+        Math.min(carto.height * 1.8, 12000000.0),
         Cesium.Ellipsoid.MOON
       ),
-      duration: 0.6,
+      duration: 0.55,
     });
   };
 
   const handleResetNorth = () => {
-    const viewer = viewerRef?.current;
-    if (!viewer || viewer.isDestroyed()) return;
     if (onResetView) onResetView();
-    viewer.camera.flyTo({
-      destination: Cesium.Cartesian3.fromDegrees(0.0, 0.0, 4800000.0, Cesium.Ellipsoid.MOON),
-      orientation: {
-        heading: 0.0,
-        pitch: -Cesium.Math.PI_OVER_TWO,
-        roll: 0.0,
-      },
-      duration: 1.4,
-    });
+    flyToLocation(0.0, 0.0, 4800000.0, -90);
   };
 
   const handleToggleLighting = () => {
@@ -96,9 +99,27 @@ export default function Controls({
 
   return (
     <>
-      <div className="lighting-chip surface-panel" aria-live="polite">
-        <span>Lighting:</span>
-        <span className="lighting-chip-value">{LIGHTING_LABELS[lightingMode]}</span>
+      <div className="top-right-pills">
+        <button
+          type="button"
+          className="surface-pill-btn"
+          onClick={() => flyToLocation(0.0, 89.85, 260000.0, -88)}
+          title="Fly to Lunar North Pole"
+        >
+          North Pole
+        </button>
+        <button
+          type="button"
+          className="surface-pill-btn"
+          onClick={() => flyToLocation(0.0, -89.85, 220000.0, -88)}
+          title="Fly to Lunar South Pole"
+        >
+          South Pole
+        </button>
+        <div className="lighting-chip surface-panel" aria-live="polite">
+          <span>Lighting:</span>
+          <span className="lighting-chip-value">{LIGHTING_LABELS[lightingMode]}</span>
+        </div>
       </div>
 
       <div className="earth-controls">
@@ -129,8 +150,8 @@ export default function Controls({
             type="button"
             className="control-btn"
             onClick={handleResetNorth}
-            title="Reset globe view"
-            aria-label="Reset globe view"
+            title="Reset global Moon view"
+            aria-label="Reset global Moon view"
           >
             <Compass size={16} strokeWidth={1.5} />
           </button>
@@ -145,6 +166,16 @@ export default function Controls({
             aria-label="Cycle lighting angle"
           >
             <Sun size={16} strokeWidth={1.5} />
+          </button>
+
+          <button
+            type="button"
+            className={`control-btn ${autoRotate ? 'active' : ''}`}
+            onClick={onToggleAutoRotate}
+            title={autoRotate ? 'Stop globe rotation' : 'Auto-rotate globe'}
+            aria-label="Toggle auto-rotate"
+          >
+            <RotateCw size={16} strokeWidth={1.5} />
           </button>
 
           <button

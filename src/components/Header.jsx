@@ -1,23 +1,46 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Search, MapPin, X } from 'lucide-react';
-import { LUNAR_POI } from '../data/lunarPlaces';
+import { Search, MapPin, Navigation, X } from 'lucide-react';
+import { LUNAR_LANDMARKS } from '../data/lunarPlaces';
+import missions28 from '../data/missions28.json';
 
-export default function Header({ activePOI, onSelectPOI, onClearPOI }) {
+function parseCoordinateInput(raw) {
+  const m = raw.trim().match(/^(-?\d+(?:\.\d+)?)\s*[°,\s]\s*(-?\d+(?:\.\d+)?)$/);
+  if (!m) return null;
+  const lat = parseFloat(m[1]);
+  const lon = parseFloat(m[2]);
+  if (Number.isNaN(lat) || Number.isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 360) {
+    return null;
+  }
+  return { lat, lon: lon > 180 ? lon - 360 : lon };
+}
+
+export default function Header({
+  activePOI,
+  onSelectPOI,
+  onFlyToCoords,
+  onClearSelection,
+}) {
   const [query, setQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const shellRef = useRef(null);
 
-  const selectedPlace = LUNAR_POI.find((p) => p.id === activePOI) || null;
+  const parsedCoord = parseCoordinateInput(query);
+  const q = query.trim().toLowerCase();
 
-  const filteredPlaces = LUNAR_POI.filter((poi) => {
-    const q = query.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      poi.name.toLowerCase().includes(q) ||
-      poi.subtitle.toLowerCase().includes(q) ||
-      poi.summary.toLowerCase().includes(q)
-    );
-  });
+  const matchingLandmarks = LUNAR_LANDMARKS.filter(
+    (p) => !q || p.name.toLowerCase().includes(q) || p.subtitle.toLowerCase().includes(q)
+  );
+
+  const matchingMissions = q
+    ? missions28
+        .filter(
+          (m) =>
+            m.name.toLowerCase().includes(q) ||
+            m.site_name.toLowerCase().includes(q) ||
+            m.agency.toLowerCase().includes(q)
+        )
+        .slice(0, 5)
+    : [];
 
   useEffect(() => {
     const handleOutside = (e) => {
@@ -29,9 +52,29 @@ export default function Header({ activePOI, onSelectPOI, onClearPOI }) {
     return () => document.removeEventListener('mousedown', handleOutside);
   }, []);
 
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (parsedCoord && onFlyToCoords) {
+      onFlyToCoords(parsedCoord.lat, parsedCoord.lon, `${parsedCoord.lat.toFixed(2)}°, ${parsedCoord.lon.toFixed(2)}°`);
+      setIsOpen(false);
+      return;
+    }
+    if (matchingLandmarks.length > 0) {
+      const top = matchingLandmarks[0];
+      onSelectPOI(top.id);
+      setQuery(top.name);
+      setIsOpen(false);
+    } else if (matchingMissions.length > 0 && onFlyToCoords) {
+      const m = matchingMissions[0];
+      onFlyToCoords(m.latitude_deg, m.longitude_deg, m.name);
+      setQuery(m.name);
+      setIsOpen(false);
+    }
+  };
+
   return (
     <div className="earth-search-shell" ref={shellRef}>
-      <div className="earth-search-bar">
+      <form className="earth-search-bar" onSubmit={handleSubmit}>
         <div className="brand-mark" title="LunaSite">
           <svg
             width="16"
@@ -54,8 +97,8 @@ export default function Header({ activePOI, onSelectPOI, onClearPOI }) {
           <input
             type="text"
             className="search-input"
-            placeholder="Search craters or sites"
-            aria-label="Search lunar landmarks"
+            placeholder="Search sites, missions, or lat, lon"
+            aria-label="Search craters, missions, or coordinates"
             value={query}
             onFocus={() => setIsOpen(true)}
             onChange={(e) => {
@@ -65,7 +108,7 @@ export default function Header({ activePOI, onSelectPOI, onClearPOI }) {
           />
         </div>
 
-        {(query || selectedPlace) && (
+        {(query || activePOI) && (
           <button
             type="button"
             className="search-clear-btn"
@@ -73,58 +116,101 @@ export default function Header({ activePOI, onSelectPOI, onClearPOI }) {
             onClick={() => {
               setQuery('');
               setIsOpen(false);
-              if (onClearPOI) onClearPOI();
+              if (onClearSelection) onClearSelection();
             }}
           >
             <X size={16} strokeWidth={1.5} />
           </button>
         )}
-      </div>
+      </form>
 
       {isOpen && (
-        <div className="places-dropdown surface-panel" role="listbox" aria-label="Lunar landmarks">
-          <div className="places-section-label">Lunar landmarks</div>
-          {filteredPlaces.length === 0 ? (
-            <div className="place-empty">No matching craters or sites</div>
-          ) : (
-            filteredPlaces.map((poi) => (
-              <button
-                key={poi.id}
-                type="button"
-                role="option"
-                aria-selected={activePOI === poi.id}
-                className={`place-row ${activePOI === poi.id ? 'active' : ''}`}
-                onClick={() => {
-                  onSelectPOI(poi.id);
-                  setQuery(poi.name);
-                  setIsOpen(false);
-                }}
-              >
-                <div className="place-row-main">
-                  <span className="place-icon-box">
-                    <MapPin size={16} strokeWidth={1.5} />
+        <div className="places-dropdown surface-panel" role="listbox" aria-label="Lunar search results">
+          {parsedCoord && (
+            <button
+              type="button"
+              className="place-row active"
+              onClick={() => {
+                onFlyToCoords(parsedCoord.lat, parsedCoord.lon, `${parsedCoord.lat.toFixed(2)}°, ${parsedCoord.lon.toFixed(2)}°`);
+                setIsOpen(false);
+              }}
+            >
+              <div className="place-row-main">
+                <span className="place-icon-box">
+                  <Navigation size={16} strokeWidth={1.5} />
+                </span>
+                <div className="place-text">
+                  <span className="place-title">
+                    Fly to {parsedCoord.lat.toFixed(4)}°, {parsedCoord.lon.toFixed(4)}°
                   </span>
-                  <div className="place-text">
-                    <span className="place-title">{poi.name}</span>
-                    <span className="place-sub">{poi.subtitle}</span>
-                  </div>
+                  <span className="place-sub">Direct coordinate jump & site inspection</span>
                 </div>
-                <span className="place-meta">{poi.hasNAC ? '0.5 m' : '100 m'}</span>
-              </button>
-            ))
+              </div>
+              <span className="place-meta">Enter</span>
+            </button>
           )}
-        </div>
-      )}
 
-      {!isOpen && selectedPlace && (
-        <div className="active-place-card surface-panel">
-          <div className="active-place-head">
-            <span className="active-place-name">
-              {selectedPlace.name} — {selectedPlace.subtitle}
-            </span>
-          </div>
-          <p className="active-place-summary">{selectedPlace.summary}</p>
-          <div className="active-place-coords">{selectedPlace.detail}</div>
+          {matchingLandmarks.length > 0 && (
+            <>
+              <div className="places-section-label">Landmarks & Artemis sites</div>
+              {matchingLandmarks.slice(0, 7).map((poi) => (
+                <button
+                  key={poi.id}
+                  type="button"
+                  className={`place-row ${activePOI === poi.id ? 'active' : ''}`}
+                  onClick={() => {
+                    onSelectPOI(poi.id);
+                    setQuery(poi.name);
+                    setIsOpen(false);
+                  }}
+                >
+                  <div className="place-row-main">
+                    <span className="place-icon-box">
+                      <MapPin size={16} strokeWidth={1.5} />
+                    </span>
+                    <div className="place-text">
+                      <span className="place-title">{poi.name}</span>
+                      <span className="place-sub">{poi.subtitle}</span>
+                    </div>
+                  </div>
+                  <span className="place-meta">{poi.hasNAC ? '0.5 m' : '100 m'}</span>
+                </button>
+              ))}
+            </>
+          )}
+
+          {matchingMissions.length > 0 && (
+            <>
+              <div className="places-section-label">Historical missions (28 catalog)</div>
+              {matchingMissions.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  className="place-row"
+                  onClick={() => {
+                    onFlyToCoords(m.latitude_deg, m.longitude_deg, m.name);
+                    setQuery(m.name);
+                    setIsOpen(false);
+                  }}
+                >
+                  <div className="place-row-main">
+                    <span className="place-icon-box">
+                      <MapPin size={16} strokeWidth={1.5} />
+                    </span>
+                    <div className="place-text">
+                      <span className="place-title">{m.name}</span>
+                      <span className="place-sub">{m.agency} · {m.site_name}</span>
+                    </div>
+                  </div>
+                  <span className="place-meta">{m.landing_date.slice(0, 4)}</span>
+                </button>
+              ))}
+            </>
+          )}
+
+          {!parsedCoord && matchingLandmarks.length === 0 && matchingMissions.length === 0 && (
+            <div className="place-empty">No matching craters, missions, or coordinates</div>
+          )}
         </div>
       )}
     </div>

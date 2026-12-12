@@ -1,0 +1,477 @@
+:root {
+  --bg-space: #09090b;
+  --surface-base: rgba(20, 20, 21, 0.92);
+  --surface-card: #19191b;
+  --surface-raised: #232325;
+  --hairline: rgba(237, 237, 237, 0.08);
+  --hairline-hover: rgba(237, 237, 237, 0.16);
+  --text-primary: #ededed;
+  --text-secondary: #a1a1a6;
+  --text-muted: #85858b;
+  --accent: #e5a93c;
+  --accent-tint: rgba(229, 169, 60, 0.14);
+  --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-space);
+  color: var(--text-primary);
+  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.lunasite-container {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background-color: var(--bg-space);
+}
+
+.cesium-wrapper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+.cesium-viewer-bottom,
+.cesium-widget-credits {
+  display: none !important;
+}
+
+.surface-panel {
+  background: var(--surface-base);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+  z-index: 10;
+}
+
+/* Top-Left Google Earth Search & Place Bar */
+.earth-search-shell {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  width: 320px;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.earth-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 4px 8px 4px 12px;
+  background: var(--surface-base);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+  transition: border-color 150ms var(--ease-ui);
+}
+
+.earth-search-bar:focus-within {
+  border-color: var(--hairline-hover);
+}
+
+.brand-mark {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 8px;
+  border-right: 1px solid var(--hairline);
+  color: var(--text-primary);
+  flex-shrink: 0;
+}
+
+.brand-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: 0;
+}
+
+.search-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  color: var(--text-muted);
+}
+
+.search-input {
+  width: 100%;
+  height: 36px;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.search-input::placeholder {
+  color: var(--text-muted);
+}
+
+.search-clear-btn {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background-color 120ms var(--ease-ui), color 120ms var(--ease-ui);
+}
+
+.search-clear-btn:hover {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+
+/* Search / Places Dropdown */
+.places-dropdown {
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: fadeRise 180ms var(--ease-ui);
+}
+
+.places-section-label {
+  padding: 8px 12px 4px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.place-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 120ms var(--ease-ui), transform 120ms var(--ease-ui);
+}
+
+.place-row:hover {
+  background: var(--surface-raised);
+}
+
+.place-row:active {
+  transform: scale(0.99);
+}
+
+.place-row.active {
+  background: var(--surface-raised);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.place-row-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.place-icon-box {
+  width: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.place-row.active .place-icon-box {
+  color: var(--accent);
+}
+
+.place-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.place-title {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.place-sub {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+
+.place-meta {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.place-empty {
+  padding: 12px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* Active Place Summary Card */
+.active-place-card {
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  animation: fadeRise 180ms var(--ease-ui);
+}
+
+.active-place-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.active-place-name {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.active-place-summary {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-secondary);
+}
+
+.active-place-coords {
+  margin-top: 4px;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+/* Right Google Earth Control Stack */
+.earth-controls {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 12;
+}
+
+.control-group {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  gap: 4px;
+}
+
+.control-btn {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 120ms var(--ease-ui), color 120ms var(--ease-ui), border-color 120ms var(--ease-ui), transform 120ms var(--ease-ui);
+}
+
+.control-btn:hover {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+
+.control-btn:active {
+  transform: scale(0.97);
+}
+
+.control-btn:focus-visible,
+.place-row:focus-visible,
+.search-clear-btn:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 1px;
+}
+
+.control-btn.active {
+  background: var(--surface-raised);
+  border-color: var(--hairline-hover);
+  color: var(--accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.control-divider {
+  width: 24px;
+  height: 1px;
+  background: var(--hairline);
+  margin: 0 auto;
+}
+
+/* Lighting Mode Compact Chip */
+.lighting-chip {
+  position: absolute;
+  top: 20px;
+  right: 72px;
+  height: 36px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.lighting-chip-value {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+/* Bottom-Right Coordinate & Scale Readout */
+.status-hud {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  height: 32px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  border-radius: 8px;
+}
+
+.hud-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hud-label {
+  color: var(--text-muted);
+}
+
+.hud-value {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.hud-sep {
+  width: 1px;
+  height: 12px;
+  background: var(--hairline);
+}
+
+/* Bottom-Left Source Attribution */
+.attribution-bar {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  height: 32px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-muted);
+  border-radius: 8px;
+}
+
+.attribution-link {
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color 120ms var(--ease-ui);
+}
+
+.attribution-link:hover {
+  color: var(--text-primary);
+}
+
+@keyframes fadeRise {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 640px) {
+  .earth-search-shell {
+    left: 12px;
+    top: 12px;
+    width: calc(100vw - 76px);
+  }
+
+  .earth-controls {
+    top: 12px;
+    right: 12px;
+  }
+
+  .lighting-chip,
+  .attribution-bar {
+    display: none;
+  }
+
+  .status-hud {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    justify-content: space-between;
+  }
+}
